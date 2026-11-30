@@ -32,13 +32,19 @@ jobs:
       - name: Set up signing key (if provided)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Signing with your key."
+            echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            # Find the key's alias, so a KEY_ALIAS secret isn't needed.
+            ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KEYSTORE_PASSWORD" \
+                    | grep -i "PrivateKeyEntry" | head -n 1 | cut -d ',' -f 1)
+            if [ -z "$ALIAS" ]; then echo "::error::Couldn't open the signing key. Check the KEYSTORE_PASSWORD secret."; exit 1; fi
+            echo "DETECTED_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+            echo "Signing with your key (alias: $ALIAS)."
           else
-            echo "No signing key secrets found: using a temporary debug key."
+            echo "::warning::No signing key secrets found: using a temporary key. This APK won't install over an earlier one."
           fi
 
       - name: Build the APK
