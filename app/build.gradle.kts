@@ -17,14 +17,17 @@ android {
 
     // Release signing: uses your own key when the build server provides one
     // (see README, "Build the APK on GitHub"), otherwise the debug key.
-    val keystoreFile = System.getenv("KEYSTORE_FILE")
+    fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
+    val keystoreFile = env("KEYSTORE_FILE")
     signingConfigs {
         if (keystoreFile != null) {
             create("release") {
                 storeFile = file(keystoreFile)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
+                storePassword = env("KEYSTORE_PASSWORD")
+                // KEY_ALIAS / KEY_PASSWORD are optional: the build server detects the alias,
+                // and the key password defaults to the keystore password.
+                keyAlias = env("KEY_ALIAS") ?: env("DETECTED_KEY_ALIAS")
+                keyPassword = env("KEY_PASSWORD") ?: env("KEYSTORE_PASSWORD")
             }
         }
     }
