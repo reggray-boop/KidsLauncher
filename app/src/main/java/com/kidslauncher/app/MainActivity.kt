@@ -1,9 +1,16 @@
 package com.kidslauncher.app
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
+import android.os.BatteryManager
 import android.os.Build
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +29,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import kotlin.math.roundToInt
 
 /** The child's home screen: big icons for the allowed apps only. */
 class MainActivity : Activity() {
@@ -31,6 +39,17 @@ class MainActivity : Activity() {
     private lateinit var wallpaper: ImageView
     private lateinit var emptyText: TextView
     private lateinit var pausedBar: View
+
+    private lateinit var parentBar: View
+    private lateinit var batteryText: TextView
+    private lateinit var batteryIcon: BatteryDrawable
+
+    /** Android sends this whenever the battery level or charging state changes. */
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            intent?.let { showBattery(it) }
+        }
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val openParentArea = Runnable {
@@ -47,9 +66,13 @@ class MainActivity : Activity() {
         wallpaper = findViewById(R.id.wallpaper)
         emptyText = findViewById(R.id.empty_text)
         pausedBar = findViewById(R.id.paused_bar)
+        parentBar = findViewById(R.id.parent_button)
+        batteryText = findViewById(R.id.battery_text)
+        batteryIcon = BatteryDrawable(resources.displayMetrics.density)
+        findViewById<ImageView>(R.id.battery_icon).setImageDrawable(batteryIcon)
 
         // Hold-to-open parent button, so a quick tap from a child does nothing.
-        findViewById<View>(R.id.parent_button).setOnTouchListener { v, e ->
+        parentBar.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     v.isPressed = true
@@ -78,6 +101,41 @@ class MainActivity : Activity() {
             val app = parent.adapter.getItem(position) as AppEntry
             launch(app)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The battery broadcast is "sticky": registering returns the current state straight away.
+        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { showBattery(it) }
+    }
+
+    override fun onStop() {
+        unregisterReceiver(batteryReceiver)
+        super.onStop()
+    }
+
+    private fun showBattery(intent: Intent) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        if (level < 0 || scale <= 0) return
+        val pct = (level * 100f / scale).roundToInt()
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+
+        batteryIcon.level = pct
+        batteryIcon.charging = charging
+        batteryText.text = if (charging) {
+            SpannableString("⚡ $pct%").apply {
+                setSpan(ForegroundColorSpan(Color.parseColor("#FFEB3B")), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        } else {
+            "$pct%"
+        }
+        parentBar.setBackgroundResource(
+            if (pct < LOW_BATTERY_PCT && !charging) R.drawable.parent_bar_bg_low else R.drawable.parent_bar_bg
+        )
+        parentBar.contentDescription =
+            "Battery $pct percent${if (charging) ", charging" else ""}. " + getString(R.string.parent_button_desc)
     }
 
     override fun onResume() {
@@ -237,5 +295,6 @@ class MainActivity : Activity() {
     private companion object {
         const val REQ_PIN = 1
         const val HOLD_TO_OPEN_MS = 3000L
+        const val LOW_BATTERY_PCT = 20
     }
 }
