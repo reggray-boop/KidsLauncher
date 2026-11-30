@@ -42,18 +42,51 @@
         android:textSize="28sp"
         android:visibility="gone" />
 
-    <!-- Parent button: must be held for 3 seconds, then asks for the PIN -->
-    <ImageButton
+    <!-- Battery + parent button in one bar. The whole bar must be held for 3 seconds, then asks for the PIN -->
+    <LinearLayout
         android:id="@+id/parent_button"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
+        android:layout_width="wrap_content"
+        android:layout_height="60dp"
         android:layout_gravity="top|end"
         android:layout_margin="20dp"
-        android:background="@drawable/lock_bg"
+        android:background="@drawable/parent_bar_bg"
+        android:clickable="true"
         android:contentDescription="@string/parent_button_desc"
-        android:padding="16dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_lock" />
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp">
+
+        <ImageView
+            android:id="@+id/battery_icon"
+            android:layout_width="29dp"
+            android:layout_height="15dp"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/battery_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:importantForAccessibility="no"
+            android:textColor="#FFFFFF"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="14dp"
+            android:background="#59FFFFFF" />
+
+        <ImageView
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:importantForAccessibility="no"
+            android:padding="16dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_lock" />
+    </LinearLayout>
 
     <!-- Shown only when the parent has switched kid mode off -->
     <LinearLayout
