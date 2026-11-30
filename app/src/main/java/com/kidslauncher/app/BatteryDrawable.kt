@@ -11,8 +11,8 @@ import android.graphics.drawable.Drawable
 /** A small battery outline whose fill shows the charge level. */
 class BatteryDrawable(private val density: Float) : Drawable() {
 
-    /** 0..100 */
-    var level: Int = 100
+    /** Battery percentage, 0..100. (Not called "level": Drawable already has a getLevel()/setLevel().) */
+    var charge: Int = 100
         set(value) { field = value.coerceIn(0, 100); invalidateSelf() }
 
     var charging: Boolean = false
@@ -41,7 +41,7 @@ class BatteryDrawable(private val density: Float) : Drawable() {
         // the charge level
         val pad = stroke + 0.5f * density
         val inner = RectF(body.left + pad - stroke / 2, body.top + pad - stroke / 2, body.right - pad + stroke / 2, body.bottom - pad + stroke / 2)
-        val width = inner.width() * (level.coerceAtLeast(8) / 100f)
+        val width = inner.width() * (charge.coerceAtLeast(8) / 100f)
         fill.color = if (charging) Color.parseColor("#69F0AE") else Color.WHITE
         canvas.drawRoundRect(RectF(inner.left, inner.top, inner.left + width, inner.bottom), density, density, fill)
     }

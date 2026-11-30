@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
 
-        batteryIcon.level = pct
+        batteryIcon.charge = pct
         batteryIcon.charging = charging
         batteryText.text = if (charging) {
             SpannableString("⚡ $pct%").apply {
